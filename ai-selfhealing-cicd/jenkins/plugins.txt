@@ -1,0 +1,10 @@
+# Required Jenkins Plugins
+# Install via: Manage Jenkins > Plugins > Available
+
+pipeline                  # Pipeline support
+git                       # Git SCM integration
+docker-workflow           # Docker Pipeline plugin
+kubernetes                # Kubernetes plugin
+credentials-binding       # Bind credentials to env vars
+workflow-aggregator       # Pipeline suite
+blueocean                 # Blue Ocean UI (optional, recommended)

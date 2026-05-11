@@ -1,0 +1,6 @@
+# No external dependencies required
+# heal.py uses only Python standard library modules
+# urllib, json, os, re, sys are all built-in
+
+# Optional: install for local testing convenience
+# google-generativeai==0.3.2   # official Gemini SDK (alternative to urllib approach)

@@ -1,0 +1,79 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME      = "myapp"
+        IMAGE_TAG       = "${BUILD_NUMBER}"
+        GEMINI_API_KEY  = credentials('gemini-api-key')   // Add in Jenkins credentials
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo '📦 Checking out source code...'
+                checkout scm
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo '🐳 Building Docker image...'
+                sh """
+                    docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                    docker tag ${IMAGE_NAME}:${IMAGE_TAG} ${IMAGE_NAME}:latest
+                """
+            }
+        }
+
+        stage('Run Tests') {
+            steps {
+                echo '🧪 Running tests...'
+                sh """
+                    docker run --rm ${IMAGE_NAME}:${IMAGE_TAG} python -m pytest tests/ -v
+                """
+            }
+        }
+
+        stage('Push to Registry') {
+            steps {
+                echo '📤 Pushing image to container registry...'
+                sh """
+                    docker push ${IMAGE_NAME}:${IMAGE_TAG}
+                """
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                echo '🚀 Deploying to Kubernetes...'
+                sh """
+                    kubectl apply -f k8s/deployment.yaml
+                    kubectl apply -f k8s/service.yaml
+                    kubectl rollout status deployment/${IMAGE_NAME}
+                """
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo '❌ Pipeline failed! Triggering AI Self-Healing Agent...'
+            sh """
+                # Save build log for the agent to read
+                export BUILD_LOG_FILE="${JENKINS_HOME}/jobs/${JOB_NAME}/builds/${BUILD_NUMBER}/log"
+
+                # Run the AI healing agent
+                cd agent
+                python3 heal.py
+            """
+        }
+        success {
+            echo '✅ Pipeline completed successfully!'
+        }
+        always {
+            echo '🧹 Cleaning up workspace...'
+            cleanWs()
+        }
+    }
+}
